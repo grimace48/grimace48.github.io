@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1472,4 +1473,1480 @@ render();
 
 </body>
 
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Book of Juno</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script> // functions
+  // js functions
+const SAVE_KEY = "junoJournalSave";
+
+let currentScene = "s1";
+let path = {};
+let reaction = null;
+let pendingScene = null;
+let history = [];
+
+function render() {
+    if("speechSynthesis" in window){
+          window.speechSynthesis.cancel();
+          if(typeof playBtn !== "undefined")
+              playBtn.textContent = "▶ Play Aloud";
+      }
+    const scene = SCENES[currentScene];
+    renderSymbols();
+    updateMood();
+    chapter.textContent = reaction
+        ? reaction.title || "The Ink Settles"
+        : scene.title;
+    renderStory(scene);
+    renderChoices(scene);
+    backBtn.style.display = history.length > 0 ? "inline-block" : "none";
+    saveGame();
+}
+
+function renderStory(scene){
+    story.innerHTML = "";
+    const paragraphs = reaction
+        ? reaction.text
+        : resolve(scene.entries);
+    paragraphs.forEach(text=>{
+        const p = document.createElement("p");
+        p.textContent = text;
+        if(story.children.length===0)
+            p.classList.add("opening");
+        story.appendChild(p);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+function renderChoices(scene){
+    choices.innerHTML="";
+    if(reaction){
+        const button=document.createElement("button");
+        button.textContent="Turn the Page";
+        button.onclick=nextScene;
+        choices.appendChild(button);
+        return;
+    }
+    const list=resolve(scene.choices);
+    list.forEach(choice=>{
+        const button=document.createElement("button");
+        button.className="choice";
+        button.textContent=choice.label;
+        button.onclick=()=>selectChoice(choice);
+        choices.appendChild(button);
+    });
+}
+
+function selectChoice(choice){
+    history.push({ scene: currentScene, path: { ...path } });  
+    Object.assign(path, choice.flag);
+    path.mood = (path.mood || 0) + (choice.mood || 0);
+
+    // Skip reaction pages
+    if(true){
+        currentScene = resolve(choice.next);
+        reaction = null;
+        pendingScene = null;
+        render();
+        return;
+    }
+    reaction = {
+        title: choice.reactionTitle,
+        text: Array.isArray(resolve(choice.reaction))
+            ? resolve(choice.reaction)
+            : [resolve(choice.reaction)]
+    };
+    pendingScene = resolve(choice.next);
+    render();
+}
+
+function updateMood(){
+    const raw = path.mood || 0;
+    const clamped = Math.max(-10, Math.min(10, raw));
+    if(clamped >= 0){
+        const alpha = 1.1*(clamped / 10) * 0.65;
+        mood.style.background =
+            `linear-gradient(to top, rgba(0,0,0,0) 35%, rgba(0,0,0,${alpha}) 100%)`;
+    } else {
+        const alpha = (Math.abs(clamped) / 10) * 0.35;
+        mood.style.background =
+            `linear-gradient(to bottom, rgba(255,214,140,${alpha}) 0%, rgba(255,214,140,0) 70%)`;
+    }
+}
+
+function nextScene(){
+    currentScene=pendingScene;
+    reaction=null;
+    pendingScene=null;
+    render();
+
+}
+
+function goBack(){
+    if(history.length === 0)
+        return;
+    const prev = history.pop();
+    currentScene = prev.scene;
+    path = { ...prev.path }; 
+    reaction = null;
+    pendingScene = null;
+    render();
+}
+
+function restartJournal(){
+    localStorage.removeItem("junoJournalSave");
+    currentScene="s1";
+    path={};
+    reaction=null;
+    pendingScene=null;
+    history = [];
+    saveGame();
+    render();
+}
+
+function saveGame(){
+    localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+            scene:currentScene,
+            path:path,
+            reaction:reaction,
+            pending:pendingScene,
+            history:history
+        })
+    );
+}
+
+function loadGame(){
+    const save=localStorage.getItem(SAVE_KEY);
+    if(!save)
+        return;
+
+    const data=JSON.parse(save);
+    currentScene=data.scene;
+    path=data.path;
+    reaction=data.reaction;
+    pendingScene=data.pending;
+    history=data.history||[];
+
+}
+
+function resolve(value){
+    if(typeof value==="function")
+        return value(path);
+    return value;
+
+}
+
+function renderSymbols(){
+    symbols.innerHTML = "";
+    const icons = [];
+      // 1 mountain or fire
+      // 3 zinnia
+      // 5 heart, fist, skull
+      // 6 raven, sword, or shield
+      // 9-1 seven pointed star
+      // 10-2 sunflower
+      // 10-3 Gabriel crescent moon
+      // 10-5 dorian gear
+      // 10-4 Saberic sunrise
+      // 10-6 Jaksyn music note
+      // 10-7 leaf
+      // 10-8 blood drip
+      // 12 masquerade mask
+      // 13-2 wolf
+
+    if(path.s1_1)
+        icons.push("./images/mountain.png");
+    if(path.s1_2)
+        icons.push("./images/fire.png");
+
+    if(path.s3_1 || path.s3_2 || path.s3_3)
+        icons.push("./images/zinnia.png");
+
+    if(path.s4_2)
+        icons.push("./images/skull.png");
+
+    if(path.s5_1)
+        icons.push("./images/heart.png");
+    if(path.s5_2)
+        icons.push("./images/fist.png");
+    if(path.s5_3)
+        icons.push("./images/skull.png");
+
+    if(path.s6_1)
+        icons.push("./images/raven.png");
+    if(path.s6_2)
+        icons.push("./images/sword.png");
+    if(path.s6_3)
+        icons.push("./images/shield.png");
+
+    if(path.s7_3 || path.s7_2)
+        icons.push("./images/vox.png");
+
+    if(path.s9_1)
+        icons.push("./images/7star.png");
+
+    if(path.s10_1)
+        icons.push("./images/solo.png");
+    if(path.s10_2)
+        icons.push("./images/sunflower.png");
+    if(path.s10_3)
+        icons.push("./images/moon.png");
+    if(path.s10_4)
+        icons.push("./images/sunrise.png");
+    if(path.s10_5)
+        icons.push("./images/gear.png");
+    if(path.s10_6)
+        icons.push("./images/note.png");
+    if(path.s10_7)
+        icons.push("./images/leaf.png");
+    if(path.s10_8)
+        icons.push("./images/blood.png");
+
+    if(path.s12)
+        icons.push("./images/mask.png");
+
+    if(path.s13_2)
+        icons.push("./images/wolf.png");
+
+    // Draw them
+    icons.forEach(src=>{
+        const img=document.createElement("img");
+        img.src=src;
+        img.alt="";
+        symbols.appendChild(img);
+    });
+}
+
+function speakStory(){
+    if(!("speechSynthesis" in window)){
+        alert("Sorry, your browser doesn't support read-aloud.");
+        return;
+    }
+    window.speechSynthesis.cancel();
+    const paragraphs = Array.from(story.querySelectorAll("p")).map(p => p.textContent);
+    const text = paragraphs.join(". ");
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95;
+    utterance.onend = () => { playBtn.textContent = "▶ Play Aloud"; };
+    utterance.onerror = () => { playBtn.textContent = "▶ Play Aloud"; };
+    window.speechSynthesis.speak(utterance);
+    playBtn.textContent = "⏸ Stop Reading";
+
+}
+
+function togglePlayAloud(){
+    if(window.speechSynthesis.speaking){
+        window.speechSynthesis.cancel();
+        playBtn.textContent = "▶ Play Aloud";
+        return;
+    }
+    speakStory();
+
+}
+
+</script>
+
+<style> 
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        }
+
+        body{
+        background:
+        radial-gradient(circle at top,#2b241d,#0d0907 70%);
+        font-family:"Cormorant Garamond",serif;
+        color:#241b12;
+        display:flex;
+        justify-content:center;
+        padding:40px 20px;
+        min-height:100vh;
+        }
+
+        #mood{
+            position:fixed;
+            inset:0;
+            pointer-events:none;
+            z-index:50;
+            transition: background 0.9s ease;
+        }
+
+
+        #journal{
+        width:100%;
+        max-width:900px;
+        }
+
+        /* ---------- Header ---------- */
+        header{
+        text-align:center;
+        margin-bottom:30px;
+        }
+        header h1{
+        font-family:"Cinzel",serif;
+        font-size:3rem;
+        color:#9f0f33;
+        letter-spacing:1px;
+        margin-bottom:10px;
+        }
+        header h2{
+        font-style:italic;
+        font-weight:500;
+        font-size:1.8rem;
+        color:#c7a15a;
+        margin-bottom:25px;
+        }
+
+        #symbols {
+            position: absolute;
+            top: 40px;
+            bottom: 20px;            
+            right: 0;
+            width: 30%;
+            z-index: 0;
+            opacity: 0.15;
+            display: flex;
+            flex-direction: column-reverse; 
+            align-items: center;
+            justify-content: flex-end; 
+            overflow: hidden;        
+        }
+
+        #symbols img {
+            width: 100%; 
+            height: auto;                   
+            max-height: 100%;                   
+            object-fit: contain;               
+            flex-shrink: 1;
+            min-height: 0;           
+        }
+
+        /* ---------- Page ---------- */
+        #page{
+            background: 
+              linear-gradient(
+                to bottom,
+              #312710 0px,      /* Darker aged paper tint at the very top */
+              #ccbe93 42px,     /* Fades smoothly into full paper color by 35px */
+              #efe3bf 100%      /* Holds solid paper color for the rest of the page */
+            );
+            
+            padding:80px;
+            position:relative;
+            filter: drop-shadow(0 30px 60px rgba(0,0,0,.65));
+
+            clip-path: polygon(
+                0% 18px, 3% 5px, 7% 24px, 11% 8px, 15% 28px, 19% 6px,
+                23% 16px, 27% 3px, 31% 22px, 35% 9px, 39% 26px, 43% 5px,
+                47% 18px, 51% 10px, 55% 24px, 59% 4px, 63% 20px, 67% 7px,
+                71% 27px, 75% 11px, 79% 17px, 83% 5px, 87% 23px, 91% 9px,
+                95% 15px, 100% 7px,
+                100% 100%, 0% 100%
+            );
+        }
+
+        /* ---------- Chapter ---------- */
+
+        #chapter{
+        font-family:"Cinzel",serif;
+        font-size:2.6rem;
+        color:#9f0f33;
+        line-height:1.3;
+        margin-bottom:60px;
+        position: relative;
+        z-index: 1;
+        }
+
+        /* ---------- Story ---------- */
+
+        #story{
+        font-size:2rem;
+        line-height:1.9;
+        position: relative;
+        z-index: 1;
+        }
+
+        #story p{
+        margin-bottom:42px;
+        }
+
+        .opening{
+        font-style:italic;
+        font-size:2.3rem;
+        }
+
+        /* ---------- Buttons ---------- */
+        #choices{
+            margin-top:60px;
+            display:flex;
+            flex-direction:column;
+            gap:14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        #choices button{
+            background:#40251b;
+            color:white;
+            font-family:"Cinzel";
+            border:none;
+            width:100%;
+            padding:18px 42px;
+            font-size:1rem;
+            letter-spacing:2px;
+            text-align:left;
+        }
+
+        #choices button:hover{
+        background:#6d1c31;
+        transform:translateY(-2px);
+        }
+        footer{
+        margin-top:20px;
+        text-align:center;
+        }
+
+        #restart,
+        #back,
+        #play-aloud {
+          box-sizing: border-box; 
+          height: 38px;          
+          display: inline-flex;  
+          align-items: center;
+          justify-content: center;
+
+          background: #40251b;
+          border: 1px solid; 
+          color: #999;
+          font-style: italic;
+          font-size: 1.05rem;
+          line-height: 1;
+          cursor: pointer;
+          margin: 10px;
+          padding: 0 10px;       
+        }
+
+        #restart:hover,
+        #back:hover,
+        #play-aloud:hover {
+          background: #6d1c31;
+          color: white;
+        }
+
+
+        /* ---------- Mobile ---------- */
+        @media(max-width:700px){
+        header h1{
+        font-size:2.3rem;
+        }
+        header h2{
+        font-size:1.3rem;
+        }
+        #page{
+        padding:40px 28px;
+        }
+        #chapter{
+        font-size:2rem;
+        }
+        #story{
+        font-size:1.6rem;
+        }
+        .opening{
+        font-size:1.9rem;
+        }
+        }
+
+</style>
+
+</head>
+
+<body>
+
+<div id="mood"></div>
+<div id="journal">
+
+<script> // story
+// ---------- STORY DATA ----------
+const SCENES = {
+  s1: {
+    title: "Chapter 1: Seven Lashings",
+    entries: [
+      "April 1737",
+      "His shadow loomed over me as I scrubbed the monastery floor on my hands and knees. The smell of waxed oak was overpowered by soap and spilled wine. A leather strap came down against my back with a loud crack. Already, bruises and scars had formed on my back, and this holy priest of the Crimson Sun intended to add another layer.",
+      "Destiny shifts with every choice.",
+    ],
+    choices: [
+      {
+        label: "Remain a rock. Strong, calm, and unyielding. Give him nothing.",
+        flag: { s1_1: true },
+        mood: -1,
+        next: "s1_1",
+      },
+      {
+        label: "Fight fire with fire. Scream. Make your pain echo in the back of his mind for nights to come. Give him doubts.",
+        flag: { s1_2: true },
+        mood: 1,
+        next: "s1_2",
+      },
+    ],
+  },
+
+  s1_1: {
+    title: "Chapter 1-1: Stone",
+    entries: [
+      "I did not cry out. I would not give him that coin to spend. I let my jaw lock and my eyes go flat as river stone, and somewhere in that silence I found the first shape of the woman I'd become — the one who does not break where others can see.",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s2" }],
+  },
+
+  s1_2: {
+    title: "Chapter 1-2: Fire",
+    entries: [
+      "I screamed. I clawed. I looked him dead in the eye and let him see that I would remember every second of this, that I would carry it forward like a blade with his name etched into the steel. If I was going to hurt, he was going to lie awake wondering when I'd come to collect.",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s2" }],
+  },
+
+  s2: {
+    title: "Chapter 2: Zinnia",
+    entries: [
+      "We'd dreamed about leaving for years — the two of us, whispering it into the dark of the stable where it was safe to want things out loud. Zinnia was the one who kept the dream alive when I wanted to let it die. She had a way of collecting hope like other children collected pebbles, and she never seemed to run out. She was the smart one, optimistic, and compassionate. The world was darker in my eyes.",
+      "The church called us wards. Called it discipline when they beat us, called themselves our betters. What we were, plainly, were two girls whose parents had vanished somewhere in the years before memory, left in the keeping of people who used God as an excuse for greed, war, and abuse.",
+      "Zinnia delicately looked under the bandage on her arm and grimaced. Yesterday's beating. The skin was raw and pink, yet healing. \"We will get out of here, Zee,\" I said decisively.\n\"When and how?\" she asked.",
+    ],
+    choices: [
+      {
+        label: "Run tonight. We have nothing but each other — that has to be enough. No more beatings. No drunken clergy.",
+        flag: { s2_1: true },
+        mood: 1,
+        next: "s2_1",
+      },
+      {
+        label: "Wait. Plan it. Rations, horses, and a real chance at the road.",
+        flag: { s2_2: true },
+        next: "s3",
+      },
+    ],
+  },
+
+  s2_1: {
+    title: "Chapter 2-1: Run Together",
+    entries: [
+      "We ran because staying meant hell. Some things are worse than death.", 
+      "The forest blurred around us as we pushed east, stumbling through thickets and over fallen trees. Every snapped branch made me think someone was behind us. Every raven overhead sounded like another warning.",
+      "Zinnia tried to keep pace. She insisted she was fine. She wasn't. By the second day, she developed a cough. She laughed it off, saying she'd swallowed too much smoke. By the third day, she could barely keep food down - what little we had. I kept telling myself it was only exhaustion. We had escaped hell, slept in the rain, and barely eaten. Anyone would be sick.",
+      "She smiled anyway. \"I've had worse,\" she lied. I wanted to believe her. When she became too weak to walk, I carried her.",
+      "She protested every few minutes, \"You don't have to.\" ",
+      "\"I know.\" ",
+      "\"You'll wear yourself out.\" ",
+      "\"I know.\" ",
+      "\"You can put me down.\" ",
+      "\"No.\" ",
+      "Her head rested against my shoulder, growing warmer with every mile. I could feel the fever through her clothes. There was nothing I could do. No medicine. No healer. ",
+      "After what felt like an eternity, we reached a muddy little town called Withermarsh. It wasn't much to look at. Crooked wooden houses leaned into one another as though they were too tired to stand on their own. Smoke drifted lazily from stone chimneys. Chickens wandered the streets without a care in the world.To me, it looked like salvation. I knocked on the first door that didn't look abandoned. An old woman welcomed us without hesitation. She mixed herbs and boiled roots. I pressed a cool cloth against Zinnia's forehead.",
+      "For two days, I barely left her bedside. Sometimes she slept. Sometimes she rambled about flowers we'd plant someday. Sometimes she apologized. That hurt the most.",
+      "\"You don't have to say sorry,\" I whispered.",
+      "She gave me the faintest smile.",
+      "\"I know.\" ",
+      "Her hand found mine. It was trembling.",
+      "\"I think...\" She paused, catching a breath that never seemed to come easily anymore. \"...I think you're going to do something important someday.\"",
+      "I shook my head. \"Not without you.\" She smiled again. That gentle, hopeful smile.",
+      "\"I think...\" Another cough. \"...you'll do enough for both of us.\"",
+      "By morning, the fever was gone… So was she. I knelt beside the bed for a long time, still holding her hand. It had already grown cold. The silence was like a twist of the knife.",
+      "Rain began to fall outside, and the world moved on. A cart rolled down the muddy street. Someone was chopping firewood. The world had the audacity to keep turning.",
+      "I wanted to lash out, but there was no one to scream at. Now I had no one and no place to go. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s4_2" }],
+  },
+
+  s3: {
+    title: "Chapter 3: A Flower Falls",
+    entries: [
+      "For weeks, Zinnia and I stole our freedom one handful at a time.",
+      "A loaf of bread tucked beneath a cloak. A waterskin hidden beneath fresh hay. A blanket, a flint, a knife that had long since lost its edge. Every day we carried a little more to the stable until we had enough to survive. Every day we also battered the front door's lock against the frame as we came and went, pretending clumsiness until the mechanism finally refused to catch. They would repair it eventually, but not quickly. The clergy never hurried unless it meant forcing children to work.",
+      "Two nights later, the wine flowed as it always did. Their laughter echoed through the house until it dissolved into drunken slurs and finally silence. This was our chance. I eased my bedroom door open and found Zinnia already waiting. We exchanged one nervous glance before slipping into the hallway. Every board beneath my feet felt loud enough to wake the dead, yet somehow the priests continued snoring. I reached the staircase and started down, one careful step at a time. Something made me look back.",
+      "Zinnia wasn't behind me. She stood frozen at the top of the stairs. Elder Jensen had appeared from the darkness. One filthy arm wrapped around her waist while the other crushed her wrist. Even through the dim candlelight I could see the panic on her face. His bloodshot eyes gleamed with drunken delight, as if terror itself amused him.",      "",
+      "\"No!\" I whispered, barely able to breathe. She struggled. He laughed. His grip tightened until she gasped in pain. He dragged her toward the railing while she clawed desperately at his sleeve. I ran. Before I could reach them... ...he shoved her.",
+      "Time stopped. ",
+      "Zinnia caught the wooden railing with both hands. For one impossible heartbeat I thought she'd hold. The old wood cracked. The spindle splintered apart. She fell. Head first.",
+      "The sound her body made against the stone floor was worse than any scream. A sickening crack. Then... Nothing. I threw myself beside her.",
+      "\"Zinnia!\" I grabbed her shoulders, my hands shaking so violently I could barely hold her. Her eyes stared past me, empty. Her neck bent at an angle no living person could survive. \"Please...\" I muttered. There was no breath. No heartbeat. Only silence. The world seemed to disappear around me. I couldn't hear the snoring priests. I couldn't hear my own sobs. I could only see my little sister lying broken in my arms, the only person who had ever truly been mine. The promise we'd whispered to each other every night... We'll leave together. I had failed her.", 
+    ],
+    choices: [
+      {
+        label: "Kill them all. Burn it down. Leave nothing behind.",
+        flag: { s3_1: true },
+        mood: 3,
+        next: "s3_1",
+      },
+      {
+        label: "Give Zinnia the burial she deserves. No one else will.",
+        flag: { s3_2: true },
+        mood: -1,
+        next: "s3_2",
+      },
+      {
+        label: "Don't make things worse. Stay calm and take the chance to escape. Now. Run before it's too late.",
+        flag: { s3_3: true },
+        next: "s3_3",
+      },
+    ],
+  },
+
+  s3_1: {
+    title: "Chapter 3-1: Blood and Fire",
+    entries: (path) => [
+      "Something inside me died beside her. The grief vanished so completely it frightened me. In its place came something cold. I slowly laid Zinnia's body on the floor and kissed her forehead one last time.",
+      "\"I love you, Zee,\" I whispered.",
+      "Then I stood. The shattered railing lay scattered across the landing above me. One thick, jagged spindle rested among the splinters, stained with fresh blood where it had snapped free. I picked it up. It fit perfectly in my hand. Elder Jensen was still standing there. Still smiling. He opened his mouth, no doubt to spit another insult. I never heard the words. The spindle crashed into his skull with a crack that echoed through the hall. He stumbled backward.",
+      "I hit him again. And again. And again.",
+      "His smirk disappeared beneath blood. Even after he collapsed, I kept swinging until I was certain he would never touch another child again.",
+      "My breathing slowed. One more. There was still one monster left. The High Priest. I walked to his chamber at the end of the hallway and kicked the door open so hard it slammed against the wall. He blinked awake in confusion.",
+      "Before he could speak, I drove the wooden club between his legs. His scream filled the room. Good. I wanted him awake. I wanted him to see me. To know exactly who had come for him.",
+      "\"See me,\" I ordered, my voice strangely calm. The response never came. The first blow broke his jaw. The second shattered his temple. By the time I stopped, blood covered the walls, the bed, and my arms to the elbows. Justice had finally found him. ",
+      "The house behind me erupted into frightened voices as the others began waking. I walked through them without running, without hiding. Their horrified faces barely registered. At the front hall, I pulled a burning sconce from the wall and tossed it onto the dry wooden floor. Flames crawled greedily across the rugs.",
+      "Then I stepped into the cold night. The stable waited exactly where we'd planned. Our supplies. My pack. Zinnia's pack. I hesitated only a second and fastened them both to the saddle. In the darkness, I mounted the horse and dug in my heels. ",
+      path.s1_2
+        ? "Tears streamed down my face as I looked back at the flames."
+        : "I never looked back.",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s4" }],
+  },
+
+  s3_2: {
+    title: "Chapter 3-2: Burial",
+    entries: [
+      "I couldn't leave her there. They would discard her body like trash and pretend she never existed.",
+      "I dug through what remained of the night by lantern light, my hands raw, and laid her to rest in the earth at dawn. I chiseled a ‘Z’ in a marker, then the tears came flooding, and I collapsed in exhaustion. ",
+      "I woke up in chains.",
+      "They beat me. Whipped me. Starved me. ",
+      "Time escaped me. I don't know if it was days, weeks, or months before they let me out, but after that, I never tried to escape again. ",
+
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s3_2_1" }],
+  },
+  
+  s3_2_1: {
+    title: "Epilogue of the Prisoner 3-2",
+    entries: [
+      "May 30, 1749",
+      "Juno's journal ends here.",
+      "Shortly after Xavier's return on the blood moon, a great fire broke out in Voxborough. The violence which sparked it stretched beyond the outskirts. The malnourished body of a ward servant, presumably the author of this journal, was found amongst the wreckage of the monastery where she was imprisoned most of her life. ",
+      "    - Elmyra Voss, archivist"     ,
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s3_3: {
+    title: "Chapter 3-3: Lonely Road",
+    entries: (path) => [
+      "It pained me, but I took the only chance I had. I ran.",
+      "Quickly, I gathered our packs, mounted the horse, and rode into the dark. ",
+      path.s1_2
+        ? "Tears streamed down my face as I looked back at the quiet hell I escaped."
+        : "I did not look back. I looked at the road ahead and the moonlight guiding my path",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s4" }],
+  },
+
+  s4: {
+    title: "Chapter 4: A Fork in the Road",
+    entries: [
+      "The road split north of the old boundary stones, and I stood there longer than I'll admit, like the ground itself owed me an answer.",
+      "West led to Voxborough, a city stacked on itself, gang-ruled and hungry, big enough that a girl with nothing could fade into it and come out someone else entirely. The other led east, toward Withermarsh. It was the way of quiet and shadow, hidden in the unknown. The kind where no one asks your name because no one plans on remembering it.",
+    ],
+    choices: [
+      {
+        label: "Voxborough, the city in the west. Rebuild from nothing.",
+        flag: { s4_1: true },
+        next: "s4_1",
+      },
+      {
+        label: "East, toward Withermarsh, in shadow.",
+        flag: { s4_2: true },
+        mood: 1,
+        next: "s4_2",
+      },
+    ],
+  },
+
+  s4_1: {
+    title: "Chapter 4-1: Voxborough",
+    entries: [
+      "I turned toward the noise and the smoke and the promise of a new life.",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s5" }],
+  },
+
+  s4_2: {
+    title: "Chapter 4-2: Mercenary",
+    entries: [
+      "Withermarsh was a town as muddy and unkept as it's name implies, forever teetering on the edge of existence, barely more than a trading post in the rural wild of Kjlovania. ",
+      "I met old Rewin at the Hollow Hearth tavern, where I worked to clean the tables, something all too familiar, but this time for coin and a bed of my own. It wasn't much, but it was freedom. One day Captain Elias Vayne strolled in looking to band together mercenaries to protect the trade routes to Braxia. His face was hardened with age and scarred from many battles, he had short silver hair and a kept beard. He spoke in a deep dry voice. Withermarsh needed a change. I knew I needed this. I put down the mop and Elias gave me a heavy stone hammer with a worn wooden handle. ",
+      "For years I took jobs with Elias and what other work I could find. I traveled the trade routes, but kept my guard up. No one outside Withermarsh ever learned my name. That was until March 1749, when a new group of faces showed up in Withermarsh. There were seven strange men. Outsiders, but not the usual riff raff. ",
+      "They were an impossible collection of misfits, a band of seven strangers thrown together by fate on the muddy trails of Kjlovania and invited here by Elias. There was Dion, the boisterous barbarian whose accordion skills were matched only by his penchant for dramatic declarations; Sir Saberic, a battle-hardened paladin clinging to his faith despite the scars on his soul; and Leif, a wiry, cynical rogue who navigated the shadows as easily as he navigated his own mistrust. Beside them stood Gabriel, a half-elf warlock whose delicate, otherworldly appearance belied his unnerving visions; Jaksyn, the tiefling bard whose flash and fiddle masked a dark and desperate past; and Dorian, the methodical artificer who examined the world through the runic magic etched into his own prosthetic arm. Finally there was Cassian, the haunted dhampir ranger, whose black hood hid the red-tinged eyes and the bloodlust he struggled to suppress.",
+      "As Elias was introducing himself to them, the barbarian, Dion, with his long flowing hair and bare chest puffed out, kept looking over at me with a big smile. Elias stopped mid sentence annoyed at the interruption, and said to Dion, “that's Juno. She's with us.” ",
+      " “And she's not interested,” I added before he could say something dumber than his smile. His huge chest visually deflated at that. ",
+      "Elias sent them off to investigate some rumors in the nearby woods. ",
+    ],
+    choices: [{ label: "Continue...", flag: {s4_2:true}, mood: 1, next: "s9_2" }],
+  },
+
+  s5: {
+    title: "Chapter 5: Turf War",
+    entries: [
+      "Voxborough didn't care what I'd survived before it — only what I could survive now. In my years there, gangs amassed power, splintered, and repeated an endless cycle of violence. I made a name the only way the city understood: with my fists, and later, with steel.",
+      "The trouble that mattered started over a girl — Camila, an artsy girl with big gorgeous eyes, purple-streaked hair, and a mouth that got her into trouble. She was in the wrong place at the wrong time. I came upon her and a gang claiming to collect a debt she'd never actually owed. ",
+    ],
+    choices: [
+      {
+        label: "Save the girl, and make sure she gets home safe. She's cute...",
+        flag: { s5_1: true },
+        mood: -1,
+        next: "s5_1",
+      },
+      {
+        label: "Do what's right. Fight off the thugs, but don't get attached.",
+        flag: { s5_2: true },
+        mood: -1,
+        next: "s5_2",
+      },
+      {
+        label: "Move along. She's not your problem. ",
+        flag: { s5_3: true },
+        mood: 2,
+        next: "s5_3",
+      },
+    ],
+  },
+
+  s5_1: {
+    title: "Chapter 5-1: Color",
+    entries: [
+      "I knocked a few heads and barked a few threats. They scattered for now.",
+      "I did not walk away once the danger passed. I walked her home. She smiled at me, and I felt something again.",
+      "Camila saw color in a city that had none left for me, and so I stayed with her that night. She was captivating, wild, and whimsical. For a while I let myself believe I could hold both lives, the fighting and the softness, in the same two hands. Some nights I would show up at her doorstep bruised up, and she would take me in. I remember our legs entangled and glowing under the morning sun as it peeked over the walls of the city. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: -1, next: "s6" }],
+  },
+
+  s5_2: {
+    title: "Chapter 5-2: The Good Fight",
+    entries: [
+      "I knocked a few heads and barked a few threats. They scattered for now.",
+      "She thanked me with real warmth in her eyes. I nodded, turned, and didn't look back. Attachment was a door I'd already decided to keep bolted. Now I need to prepare for retaliation in greater numbers. More violence. It was a language I understood, and I was getting damn good at it too. On certain streets, my sight meant safety. On others, people feared me. I made sure my crew never engaged in senseless violence. I wanted to be in a world worth living in.",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: -1, next: "s6" }],
+  },
+
+  s5_3: {
+    title: "Chapter 5-3: Walk Away",
+    entries: [
+      "I told myself the city was full of girls in trouble and I couldn't save every one, so I wouldn't start with this one.",
+      "I walked past. She was on the wrong street. It was their turf. If I intervened now, there would be retaliation later. It was the smart decision. Self preservation is key. "
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s6" }],
+  },
+
+  s6: {
+    title: "Chapter 6: The Raven or The Light",
+    entries: (path) => [
+      "I felt something building inside of me. I could not describe it in words until one night a dream came. It felt vivid, brightness glaring from one side, and I could see through the darkness on the other. My mind felt fully awake.",
+      "I stood at a crossroads of three paths. ",
+      "The Raven Queen stood on the left side of a field gone to ash, her countenance darker than the black feathers of her wings. From the old monastery books, I remembered her power. She had overthrown the god of death before her. She became a goddess of death and memories.", 
+      "In the center, the path was simple and straight. Just me and the road. ",
+      (path.s1_1 || !path.s5_1)
+        ? ""
+        : "This path was blocked by a wall of fire.", 
+      "On the right, a knight mounted a horse in white and gold armor, so radiant it strained my eyes, he waited with a patience that felt like judgment. Lathander, god of the light. Bringer of dawn.",
+      (path.s3_3 && !path.s5_3)
+        ? ""
+        : "This path was blocked by a canyon of skeletons and charred remains. ",
+      
+      "In the silence I understood, somehow, that whichever way I followed would bind my soul and my destiny. ",
+    ].filter(Boolean), // This removes any empty strings "" 
+    
+    choices: (path) => [
+      {
+        label: "Kneel to the Raven Queen. Swear the Oath of Vengeance. Become a paladin. Vow to take down the corrupt patriarchy.",
+        flag: { s6_1: true },
+        mood: 2,
+        next: "s6_1",
+      },
+
+      //if rock or no romance
+      ...(path.s1_1 || !path.s5_1
+      ? [{
+        label: "Kneel to no one. Trust yourself.",
+        flag: { s6_2: true },
+        next: "s6_2",
+      }]
+      : []),
+
+      //if peace and protection
+      ...(path.s3_3 && !path.s5_3 
+      ? [{
+        label: "Kneel to Lathander. Swear devotion to the light. Become a paladin. Vow to protect the weak and innocent.",
+        flag: { s6_3: true },
+        mood: -2,
+        next: "s6_3",
+      }]
+      : [])
+    ],
+  },
+
+  s6_1: {
+    title: "Chapter 6-1: Vengeance",
+    entries: ["I knelt in the ash, and swore the Oath of Vengeance.",
+      "Fight the Greater Evil.",
+      "No Mercy for the Wicked.",
+      "By Any Means Necessary.",
+      "Black wings of the raven sprouted from my back, and I soared into the storm clouds above. I became the avenging angle of death. ",
+      "I felt a new power within me when I awoke. I doubled my efforts to fight against the corruption, and took on new quests, big and small, to right Kjlovania. "
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s7" }],
+  },
+  s6_2: {
+    title: "Chapter 6-2: Untouchable",
+    entries: ["I stood between them and told them both the same thing: I don't need a god.",
+      "As I walked the path before me, I slayed monsters who emerged from the shadows and marched steadily towards the top of a mountain.",
+      "I felt a new strength within me when I awoke. Confidence, and unburdened by the chains of gods and men. I took on the jobs that I wanted, and had no regrets about the ones I turned down. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s7" }],
+  },
+  s6_3: {
+    title: "Chapter 6-3: Devotion",
+    entries: ["I knelt in the light instead of the ash. I swore the Oath of Devotion.",
+      "Honesty. Courage. Compassion. Honor. Duty.",
+      "Protect the weak, and punish those who theaten them. ", 
+      "I mounted a white horse and donned a heavy shield glimmering with golden light. I charged forward along side Lathander using my shield to push back the creatures of darkness. ",
+      "I felt a new power within me when I awoke. I doubled my efforts to protect the innocent, and took on new quests, big and small, to right Kjlovania. "
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: -1, next: "s7" }],
+  },
+
+  s7: {
+    title: "Chapter 7: The Call",
+    entries: [
+      "March 2, 1749"  ,
+      "Work has become predictable. Not easy—never easy—but familiar. There is always another frightened village. Another bully who mistakes fear for strength. Another family desperate enough to beg a stranger for help. ",
+      "A few days ago I tracked down a young woman who had been kidnapped by a fringe cult hoping to swell its ranks. By the time I found her, they had nearly brainwashed her, until I broke them. Her mother couldn't afford a proper reward. She apologized more times than I could count before offering me a warm bed, a few home-cooked meals, and a roof over my head for two nights. It was more than enough. People like her are the reason I keep doing this.",
+      "Tonight I found myself in a crowded tavern, letting the warmth chase away the cold while I listened to the conversations around me. Most were nothing more than drunken boasts and idle gossip... until one rumor made the room seem quieter than it really was. The Church of the Crimson Sun. Their name drifted across the room from a table of weary travelers. They spoke of Withermarsh—of disappearances, strange chants, and midnight fires. They said the church had begun planting roots there. I knew the Crimson Sun and what followed them all too well. Corruption. Fear. ", 
+      "I stared into my cup long after the travelers had moved on. If I ride again tomorrow, I could make it there. Maybe I could make a difference. Maybe this town can still be saved… Or maybe it's already too late. ",
+    ],
+    choices: (path) => [
+      {
+        label: "Ride for Withermarsh. Leave everything in Voxborough behind. This is the call of my destiny. ",
+        flag: { s7_1: true },
+        next: "s8",
+      },
+      
+      //if romance
+      ...(path.s5_1
+      ? [{
+        label: "I can't just leave Camila. Together we can change Voxborough. ",
+        flag: { s7_2: true },
+        mood: -1,
+        next: "s7_2",
+      }]
+      : []),
+
+      //if no romance and no oath
+      ...(!path.s5_1 && path.s6_2
+      ? [{
+        label: "Withermarsh isn't worth it. My crew is making a difference, and they need me. We'll make sure Voxborough never falls to the Crimson Sun. ",
+        flag: { s7_3: true },
+        next: "s7_3",
+      }]
+      : []),
+    ],
+  },
+
+  s7_2: {
+    title: "Epilogue of Summer 7-2 ",
+    entries: [
+      "July 9, 1749",
+      "Juno's journal ends here.",
+      "Juno never answered the call to Withermarsh. Instead, she remained in Voxborough with Camila, and for a precious time the two built the quiet life they had always hoped for. Their days were filled with laughter instead of bloodshed, and love instead of vengeance. But peace is often only borrowed. When Xavier's army marched across Kjlovania, Voxborough stood in its path. The city was overwhelmed, and though Juno fought until her final breath to protect the woman she loved, neither survived the fall of the city.",
+      "THE END"
+    ],
+    choices: [],
+  },
+
+  s7_3: {
+    title: "Epilogue of Autumn 7-3 ",
+    entries: [
+      "October 16, 1749",
+      "Juno's journal ends here.",
+      "Juno never answered the call to Withermarsh. She returned instead to the streets of Voxborough, where her name soon became legend among mercenaries, thieves, and vigilantes alike. Over the years she forged the city's fractured underworld into a force capable of standing against tyranny. When Xavier's army finally arrived, Voxborough did not fall quietly. Its people fought with a courage history should never forget. In the end, however, courage alone could not overcome the darkness that descended upon Kjlovania. Juno fell with hammer in hand, defiant to her last breath.",
+      "THE END"
+    ],
+    choices: [],
+  },
+
+  s8: {
+    title: "Chapter 8: Heaven and Horror",
+    entries: (path) => {
+      const hammerName = path.s6_3 ? "Justice" : path.s6_1 ? "Vengeance" : null;
+      return [
+        "The smell of damp earth and rotting leaves hung thick in the night air as I crouched beneath the trees, watching the crumbling hovel through a cracked window.",
+        "Inside, half a dozen cultists stood in a circle around a man tied to a wooden post. Flames licked at his bare feet while torches painted the walls in flickering orange light. They chanted in low, rhythmic voices. I couldn't understand the words, but I didn't need to. I'd seen enough sacrifices to know one when I saw it. ",
+        "The Church of the Crimson Sun had grown bolder with every passing month. Under Bishop Glavius, their corruption spread like a plague, swallowing villages before anyone found the courage to stand against them. Withermarsh was next.",
+        "Not if I could help it. I tightened my grip on my shield and waited for the right moment.",
+        "Then I heard voices. Boots crunched along the path to my right. I glanced over my shoulder and counted seven men shambling toward the hovel. Perfect. Seven oafs stomping through the woods with all the subtlety of a drunken bear. Did they even know each other? I slipped farther left through the brush, hoping to keep my advantage before they blundered into the ritual and ruined everything. ",
+        "No more waiting. I burst through a collapsed section of the wall before anyone else could announce our arrival. Two cultists turned toward me. Too slow.",
+        hammerName
+          ? `My hammer, ${hammerName}, found my right hand. My wooden shield settled comfortably on my left arm.`
+          : "My hammer found my right hand. My wooden shield settled comfortably on my left arm.",
+        "The seven strangers poured in from the opposite side of the hovel. Several still wore the crimson robes of the church with weapons hidden beneath them.",
+        "One of the newcomers threw off his crimson robe. He was enormous — long brown hair, furs, an accordion across his back, a club nearly as large as I was.",
+        "He dropped to one knee. \"Oh! What beauty has come from dark wilderness! THE HEAVENS! She take my heart!\" ",
+        "I stared at him. Behind him, a few of the others burst into laughter. I blew a loose strand of ruby-red hair out of my face. What kind of man declares his love in the middle of a fight? Apparently this one. ",
+        "The battle raged on around us. Knives flew. Most missed. Someone started hurling pebbles. Those missed too. ",
+        "A towering knight, I later learned is Sir Saberic, in full plate armor pushed through the melee and placed both hands on the bound victim. Golden light poured from his palms, keeping the man alive.",
+        "The rest of us cut through the remaining cultists one by one. The bare-chested lunatic finally reached the old priest leading the ritual. With a roar, he brought his club crashing down. The cultist folded to the floor like an accordion of snapping bones. Silence. The chanting stopped. The ritual was over. The giant barbarian grinned and marched straight toward me.",
+        "\"I'm Dion Dreadbell,\" he said proudly. \"My heart beats like a thousand war drums for you.\"",
+        "I looked down at my hammer, then back at him. \"I like you less than my hammer does,\" I said. \"And it hates you.\"",
+        "A tan half-elf with a runic prosthetic arm, Dorian, stepped between us. \"We're on the same side here. Is anyone hurt?\" He said calmly.",
+        "As everyone caught their breath, introductions became slightly less ridiculous. It turned out Captain Elias Vayne and old Rewin had sent all of us here separately to investigate the disappearances. So we were on the same side. That didn't mean I trusted them. Judging by the sideways glances passing between the others, they didn't entirely trust each other either. They hadn't been together very long. ",
+        "We spread through the ruined hovel searching for clues. Cassian, a pale dhampir ina long dark leadther coat rummaged through the bodies, then paused and gulped down a vial of dark red liquid. Disgusting. Leif, a wiry rogue, and Jaksyn, a tiefling bard, found a weathered sheet of parchment with five names scrawled in charcoal. Missing people. More victims.  ",
+        "Near the body of the ritual leader lay a strange pendant, a dark orb hanging from a silver chain. Gabriel, a skinny half-elf dressed with more jewelry than armor, picked it up delicately. ",
+        "I walked to the victim in the center of the room. Dion followed close behind, watching everything I did. Carefully, I cut the ropes binding him and eased him onto the floor. The poor man trembled violently.",
+        " \"It's over,\" I told him. \"You're safe.\" ",
+        "He looked straight past me toward the sky. \"Xavier...\" Before anyone could ask what he meant, his entire body turned to stone, then crumbled into dust. ",
+        " The dust swirled up towards the sky. Every one of us looked upward. The clouds twisted into a violent spiral overhead. They churned faster... and faster… Until they formed a colossal face stretching across the heavens. Its glowing eyes locked onto us. It's voice thundered across the night. \"YOU HAVE NO IDEA OF WHAT HORRORS AWAIT!\"",
+        "There was much deliberation on what it all meant and what was to come, Gabriel even had a vision of this Xavier, a dark lord tearing at the gates of mortality from behind the veil of death. One thing was certain — we would head back to Withermarsh to find Elias. Oh, and there was this barbarian to deal with...",
+      ];
+    },
+    choices: (path) => {
+      const opts = [];
+      if (path.s4_2) {
+        //mercenary - this path is skipped now
+        opts.push({
+          label: "I rolled my eyes at this barbarian who thought he was a bold romantic. ",
+          flag: {},
+          mood: 1,
+          next: "s9_2",
+        });
+      } else {
+        opts.push({
+          label: "Dion caught me off guard. Brush it off, for now at least.",
+          flag: { s8_1: true },
+          next: "s8_1",
+        });
+        opts.push({
+          label: "Oh, hell no. Men are pigs. I have to shut them all down if they're going to take me seriously.",
+          flag: { s8_3: true },
+          mood: 1,
+          next: "s8_3",
+        });
+      }
+      if (!path.s5_1) {
+        opts.push({
+          label: "I respect Dion's bold honesty, strength in battle, and that long flowing hair is gorgeous…",
+          flag: { s8_2: true },
+          mood: -1,
+          next: "s8_2",
+        });
+      }
+      return opts;
+    },
+  },
+
+  s8_1: {
+    title: "Chapter 8-1: Walls",
+    entries: [
+      "I ignored any further attempts from Dion on the way back to Withermarsh. I'm not sure I trust any of these guys yet. I will keep my walls up and my eyes open. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s9_1" }],
+  },
+  s8_2: {
+    title: "Chapter 8-2: Oh, Dion…",
+    entries: [
+      "I let it happen. I let my guard down a little. On the way back to Withermarsh, I walked next to Dion and he told me of his past.",
+      "He played on his accordion and sang a ballad. There was something charming about his honest innocence, always so bold and over the top, and there was no doubting he was a great asset to have on your side in a fight. Every once in a while he would surprise us all with some profound wisdom ahead of his time. ",
+      "At the Hollow Hearth tavern, Cassian asked, \"How do you know when you've become the villain?\"",
+      "Dion scratched his beard. \"When you not ask that question.\"",
+      "The whole group fell silent.",
+      "Jaksyn: \"...Did Dion just out-philosophy all of us?\"",
+      "The group laughed, except for Dion, and I smiled at him. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: -1, next: "s9_1" }],
+  },
+  s8_3: {
+    title: "Chapter 8-3: Nope!",
+    entries: [
+      "I'm not interested in you, or any man. Never have been. So save yourself the trouble. All of you, unless you want a hammer to the face, but I'd rather save that for the cultists. ",
+      "We made our way back to Withermarsh without any further drama or ridiculous romantic gestures. ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s9_1" }],
+  },
+
+  s9_1: {
+    title: "Chapter 9-1: Withermarsh",
+    entries: [
+      "Withermarsh was a town as muddy and unkept as its name implies, forever teetering on the edge of existence, barely more than a trading post in the rural wild of Kjlovania.",
+      "We met up with old Rewin and Captain Elias at the Hollow Hearth tavern in Withermarsh. For the next few days we investigated other strange happenings around the area and did a few errands for Elias.",
+      "We eventually learned that the wizard Sylvanas was behind several attacks on the trade routes. Enough was enough, and it was time to deal with him.",
+      "Elias had us pinned down at the Hollow Hearth, pushing us to deal with his dirty work. He introduced that creepy Hooded Stranger and laid out the plan: meet at first light, storm the Eldritch Tower, and take down Sylvanus. My gut screamed that the whole thing was a setup, and looking at the rest of this ragtag group, I wasn't alone. Leif and I agreed—we were being steered like cattle, and I hated every second of it.",
+      "We met in the morning, but Elias didn't show. He left a note instead, \"Went on ahead. Meet you there. -Elias\"",
+      "Leif quipped, \"See? I told you we couldn't trust them!\"",
+      "I responded, \"We'll know we can trust them if they're dead.\"",
+      "When we arrived at the tower, Sylvanus was waiting in the yard, acting like he was some master manipulator, but we proved him wrong. It was a messy fight, but we finally found our rhythm. Dion landed the killing blow—shouting my name, as if that would make me swoon—and the wizard fell.",
+      "Cassian found and pulled Elias's body from the wreckage; the guy was burned to a crisp, the Hooded Stranger too. As I stood there in the silence, watching Dorian burn the bodies, we scavenged what was left. Among the items were a black iron key and a letter to Lord Adrian in Braxia. It was an endorsement, the golden ticket to get us into the city. Whatever Elias was planning, it died with him, but the road led straight to Braxia. That's where we were headed next.",
+    ],
+    choices: [{ label: "Continue toward Braxia...", flag: {s9_1:true}, mood: 1, next: "s10" }],
+  },
+
+  s9_2: {
+    title: "Chapter 9-2: Deal with the Wizard",
+    entries: [
+      "We learned from the seven adventurers' scouting that the wizard Sylvanas was behind several attacks on the trade routes. Enough was enough, and it was time to deal with him. \"You trust these guys to deal with a wizard, Elias?\" I asked him.",
+      "\"I think their intentions are mostly good… but you're right. It's a delicate situation. The wizard is also the brother of a friend of mine. Let's leave early and see if we can reason with him.\"",
+      "Elias woke me in the middle of the night, and I left a note for the seven newcomers.",
+      "\"Went on ahead. Meet you there. -Juno\""
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s9_2_1" }],
+  },
+
+  s9_2_1: {
+    title: "Epilogue of the Mercenary 9-2",
+    entries: [
+      "March 9, 1749",
+      "Juno’s Journal ends here.",
+      "As a curious historian, I found a desire to conclude her journal with an epilogue. ",
+      "We followed after Juno and Elias into the dangerous Eldritch Tower to find the pale blue wizard, Sylvanas. After narrowly defeating him, we found the charred bodies of Juno and Elias. We gave them a proper burial in the wood nearby. Their plans remain shrouded in mystery, but perhaps we can learn more in Braxia, or perhaps we walk towards even greater danger…",
+      "  - Dorian Gearhart",
+      "THE END",
+    ],
+    choices: [],
+  },
+  s10: {
+    title: "Chapter 10: Braxia",
+    entries: [
+      "The road wound north through jagged mountain passes until the trees gave way to towering black stone walls. There, beneath a pale crescent moon, stood Braxia. ",
+      "I had seen plenty of cities. None of them looked like this. ",
+      "Dark spires clawed at the sky. Gargoyles watched from rooftops. Iron lanterns cast just enough light to remind you how much darkness surrounded them. Even the people moved with practiced caution, speaking in hushed voices as though they feared the city itself might overhear. ",
+      "We found Elias' home marked by a silver wolf on the door. We knew from a letter and key we found on his body that he was about to send us here. He knew things were escalating, and he trusted us, but perhaps only because there was no one else.  ",
+      "The city had eyes everywhere, and we were outsiders. It wasn't long before there was a knock at the door. Lord Adrian, ruler of Braxia, sent his emissary to deliver an invitation to a masked dinner party at his castle later this week. Gabriel and Jaksyn looked delighted at the idea. Leif and I exchanged disapproving glances. He looked nauseous.  ",
+      "A folded note fell out of the envelope. ",
+      " \"One among you does not belong.\"  ",
+      "No signature. No explanation. The handwriting was… wrong, like a tortured mind or something writing with its paws. Great… mind games. ",
+      "It was just enough poison to make everyone glance sideways. I watched the others carefully. Eyes lingered a little too long. Whoever left that note didn't need to divide us yet. They only needed to plant a seed of doubt. ",
+      "Cassian noticed a woman watching us outside the window. Silver hair. Red leather cloak. She quickly turned down an alley. He dashed after her. We followed. ",
+      "She led us through twisting streets and forgotten alleys before slipping inside an abandoned library. Dust covered every shelf. The smell of old paper and copper lingered in the air. ",
+      "She stood waiting for us. On either side was a gaping hole into the dark basement beneath.  ",
+      " \"My name is Vera Morningstar.\" She spoke with the confidence of someone accustomed to being obeyed. Before any of us could question her, she looked directly at Cassian. ",
+      " \"You've gone far too long without knowing who you are.\" The room fell silent. She revealed what none of us expected. Cassian wasn't merely a dhampir. He was a Morningstar. Royal blood. Her cousin. One of the last descendants of a family the Church of the Crimson Sun had spent generations trying to erase. ",
+      "It explained why the church hunted him. It explained why so many strange events seemed to orbit our group, and it explained why Vera had risked meeting us. She warned us about Lord Adrian and the politics hidden beneath polished smiles. Lord Adrian remained neutrality in the wars of Kjlovania, but we had to find a way to make him see that the Crimson Sun and Xavier would wipe out Braxia if he did not help us stand against them, and the first strike should be against Azmekal, the demon lord forging an undead army within the vast sewers beneath Braxia.  ",
+      "Then she was gone. Cassian left reeling, teetering between disbelief and realization.  ",
+      "Braxia only grew stranger as the night continued. Vampire raves thundered from alleys and blood rained behind secret walls.  ",
+      "I found myself standing outside, staring toward Lord Adrian's estate high above the city. Tomorrow evening we would dine with nobles. I would have preferred another cult. At least cultists usually tell you they're trying to kill you. ",
+      "… and I knew we would likely have to face Azmekal soon. I was prepared to face death and had no fear of it. My hope was that it would be in honor, and worth the sacrifice to bring down the Crimson Sun and it's evil patriarchy. I didn't know how many days I had left, and I considered if maybe I should make the most of the night before it's my last.  ",
+    ],
+    choices: (path) => {
+      const opts = [
+        {
+          label: "Get some rest. Be ready for anything tomorrow. Besides, I don't need no man.",
+          flag: { s10_1: true },
+          mood: -1,
+          next: "s10_1",
+        },
+      ];
+      if (!path.s8_3) {
+        opts.push({
+          label: "Invite Dion to my room. That untamed romantic has shown his devotion. If it's going to happen, it should be tonight.",
+          flag: { s10_2: true },
+          mood: -2,
+          next: "s10_2",
+        });
+      }
+      if (path.s8_1) {
+        opts.push({
+          label: "One night with Gabriel. He won't make it out to be more than it is.",
+          flag: { s10_3: true },
+          next: "s10_3",
+        });
+      }
+
+      if (path.s8_1 && path.s5_2 && path.s6_3) {
+        opts.push({
+          label: "Sir Saberic, the Redemption Paladin. He understands me. Two paladins in love would be an unbreakable bond.",
+          flag: { s10_4: true },
+          mood: -1,
+          next: "s10_4",
+        });
+      }
+      if (path.s8_1 && path.s5_2 && path.s6_3) {
+        opts.push({
+          label: "Go to Dorian. His heart is good, which might be the rarest thing in this world.",
+          flag: { s10_5: true },
+          next: "s10_5",
+        });
+      }
+      if (path.s8_1 && !path.s5_1 && !path.s6_3) {
+        opts.push({
+          label: "Invite Jaksyn to my room. I'm certain it will be a night to remember.",
+          flag: { s10_6: true },
+          mood: 1,
+          next: "s10_6",
+        });
+      }
+      if (path.s8_1 && !path.s6_3) {
+        opts.push({
+          label: "Go to Leif. He is the only one who understands there is no one we can trust, which is exactly why I trust him more than the rest. Plus, he feels unusually familiar…",
+          flag: { s10_7: true },
+          mood: 1,
+          next: "s10_7",
+        });
+      }
+      if (path.s8_1 && !path.s5_1 && !path.s6_3) {
+        opts.push({
+          label: "Pounce on Cassian and go wild!",
+          flag: { s10_8: true },
+          mood: 1,
+          next: "s10_8",
+        });
+      }
+      return opts;
+    },
+  },
+
+  s10_1: {
+    title: "Chapter 10-1: Alone",
+    entries: ["I awoke well rested, yet I felt apprehensive towards the dress waiting for me. It was beautifully dangerous looking with black lace and lined with a thin layer of hidden armor and hidden pockets. A dinner party was not my preferred battlefield, but something told me mingling with nobles would not be the only battle I faced today."],
+    choices: [{ label: "Continue...", flag: {},  mood: -1, next: "s11" }],
+  },
+  s10_2: {
+    title: "Chapter 10-2: Sunflower and Juniper",
+    entries: ["Somewhere along the way, Dion had picked up a gift for me. He suddenly remembered it after a nudge from Cassian. He pulled out a handheld mirror of ornate silver. “Dion got Juno a gift,” he said with a bashful smile.  ",
+        "I took it cautiously and when I gazed into the mirrored surface, something changed. The image swirled until suddenly I was looking at my sister smiling back at me. It was a memory I had tucked away. Zinnia had a handful of wildflowers and was sitting in the stable with her unending optimism. My eyes watered up and I could no longer speak.  ",
+        "I looked up into Dion’s eyes, which were trying to ascertain if he had done a good thing or a bad thing after seeing my tears. All my walls broke down in that moment. I grabbed his arm and led him upstairs.  ",
+        "We came downstairs together in the morning. Cassian and Gabriel avoided eye contact. Jaksyn smiled knowingly.  ",
+        "I broke the silence, “Don't look at me like that. I was emotionally compromised.”  ",
+        "After another awkward moment during breakfast, Dorian asked, “so, Dion, how did it go with Juno last night?” ",
+        "Dion responded with a huge smile, “it’s not the going with Juno, it's the coming.” ",
+        "Dorian burst into laughter and shook his head."],
+
+    choices: [{ label: "Continue...", flag: {}, mood: -2, next: "s11" }],
+  },
+  s10_3: {
+    title: "Chapter 10-3: Gabriel",
+    entries: ["Gabriel never once made it complicated, which was exactly what I needed.", 
+      "In the morning, I felt rejuvenated and calm for the first time in a while."
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s11" }],
+  },
+  s10_4: {
+    title: "Chapter 10-4: Saberic",
+    entries: ["It was awkward at first. We had fought alongside each other, but this was more of a dance than a battlefield, and neither of us knew how to dance.  We eventually found our rhythm in the dark. ",
+      "By dawn, something had changed. The light through the windows seemed brighter. Something inside me felt less grim. "
+    ],
+    choices: [{ label: "Continue...", flag: {}, mood: -2, next: "s11" }],
+  },
+  s10_5: {
+    title: "Chapter 10-5: Dorian",
+    entries: ["The morning felt off. I quietly snuck back to my room, but it was already done. There was an unspoken tension between the group that day. "],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s11" }],
+  },
+  s10_6: {
+    title: "Chapter 10-6: Jaksyn",
+    entries: ["The morning felt off. There was an unspoken tension between the group that day, and Jaksyn tried to lay his sarcastic charm on even thicker. It seemed to make Leif and Cassian on edge. "],
+    choices: [{ label: "Continue...", flag: {}, mood: 1, next: "s11" }],
+  },
+  s10_7: {
+    title: "Chapter 10-7: Leif",
+    entries: [
+      "The Silver Wolf House was too quiet. It was the kind of silence that made the back of my neck prickle, the kind that usually meant someone was watching, or waiting, or plotting. I stepped outside, seeking the cool night air, and found Leif leaned up against the stones.",
+      " 'It’s too quiet in there,' I said. ",
+      " 'Everyone else is busy with their own delusions,' he whispered. 'Or nightmares.' ",
+      "It felt like Withermarsh and now Braxia were part of some game of constant twisting of our lives by people who thought they were smarter than us. We were just pieces on a board, being shoved around by gods and wizards we couldn't even name. I was finished with it.  ",
+      ' I asked, “do you trust these guys?”  ',
+      ' Leif answered casually, “not at all, but they keep me safe, so I’ll play nice for now.”  ',
+      " “I get you. Elias, Cassian, and Dorian ... I don't trust them.” ",
+      " “Not at all. I feel like they have set us up from the start.” ",
+      " “Your suspicion confirms mine, Leif.” ",
+      " “They are telling us where to go, who to find, and I don't like being controlled like that.” ",
+      " “EXACTLY! You seem to trust Dion though, or is that an act?” I asked him.  ",
+      " “Dion is an open book, so I feel I can trust him. I'm not sure much is going on up there but his heart seems to be in the right place.” ",
+      " I laughed, “I agree. Well, maybe we can watch each other's backs.”  ",
+      " Leif rebutted, “I'd like to, but to be honest I don't know you all too well yet. I figure you would be wary if I was too quick to trust...  but I'll try to earn your trust as well.” ",
+      " “Oh absolutely. I won't turn my back on you either, but I think you have sharp eyes. I just distrust you less.” I said with a smirk.  ",
+      " Later that night, half the party was heading to their rooms. Dorian was tinkering with some runed device, and Cassian just laid on the couch with eyes piercing through the ceiling. I went to Leif’s room. I opened the door wider and leaned against the frame. ”They're all playing a game, Leif. A game with rules we didn't sign up for, led by people we shouldn't trust.” ",
+      " He looked at me, that sharp, evaluating gaze stripped of the usual snark.  ",
+      " ”I'm tired of being the necessary tool,” he said, his voice low. ”I'm tired of crawling through vents while they play politics.” ",
+      " “Then don’t, not tonight,“ I said. “No more games, but I am keeping very close eye on you. Maybe soon I can earn your trust.” I stepped inside and shut the door. He stood up, his movements fluid, silent, and he locked the door behind me. He didn't look at me with the usual caution, but with recognition. We were the only two in this house who didn't lie to ourselves. Everyone else was hoping for redemption, for heroes, for magic to fix their broken pieces. Leif and I? We just wanted to survive the next twenty-four hours. ",
+      " He moved in close. The air in the room shifted. It wasn't about love. It wasn't about 'destiny' or 'fate' or the other crap Jaksyn sang about. It was about shared ground. It was about two people who had seen the bottom of the world and realized that if we were going to be pawns, we could at least choose who we stood next to. I let out a breath I didn't realize I’d been holding since Withermarsh. That night, amidst the ghosts of Braxia, we stopped being pawns in someone else's game. We didn't need the others. We just needed to know that when we woke up, we wouldn't be standing alone.  ",
+    ],
+    choices: [{ label: "Continue...", flag: {}, next: "s11" }],
+  },
+  s10_8: {
+    title: "Chapter 10-8: Cassian",
+    entries: [
+      "The morning felt off. I quietly snuck back to my room, but it was already done. There was an unspoken tension between the group that day. Cassian smiled, which I’m not sure any of us had seen before. Leif seemed distant, like there was a plan rolling around his mind with a puzzle piece he couldn’t place, and Dion was perhaps more oblivious than usual. ",
+    ],
+    choices: [{ label: "Continue...", flag: {},  mood: 1, next: "s11" }],
+  },
+
+  s11: {
+    title: "Chapter 11: The Feast of Masks",
+    entries: [
+      "The grand ballroom of Lord Adrian's castle smelled of incense. Candles lined the walls and tables. The air shimmered with perfumes and soft music, the floor a polished mirror of glassy marble reflecting a hundred flickering flames. High above, spires disappeared into a darkness so deep I could see no trace of the ceiling",
+      "The ballroom roared with life. Over a hundred and fifty guests dazzled the space, whispering behind fans, brushing gloves against sleeves, and drinking from crystal goblets. Velvet-draped double doors watched from the top of a sweeping grand staircase, each flanked by the unmoving statues of gargoyles whose stone eyes glimmered in the candlelight. Several night watch guards stood like iron pillars, scanning the crowd. Cassian brushed past me and vanished into the shifting crowd, then I spotted Vera Morningstar. She tried to grab Cassian by the arm, but he slipped through. ",
+      " “Cass, no!” I heard myself whisper, when I saw who his eyes were locked onto. It was Archbishop Corvinus. I did not know the history between them, but I could almost see steam coming off of Cassian’s shoulders now. He broke into a sprint across the ballroom, deftly dodging startled nobles along the way. ",
+      "The justiciars moved into action, stepping forward to block Cassian’s path, but Cassian was faster. He slipped past the first guard, spun behind the second, and in the same breath seized the man’s sword. A flourish of steel flashed as he swung in a clean arc toward Corvinus’ head, but the blade was heavy, it dragged just enough to miss its mark. Instead it split into the pillar beside Corvinus with a deafening crack.The entire ballroom fell silent for an instant. A Justiciar’s fist thumped into the back of Cassian's skull, and he hit the floor with another thud.",
+    ],
+    choices: (path) => {
+      if (path.s6_2 && path.s10_7) {
+        return [
+          {
+            label: "Run. Get out with Leif while you still can.",
+            flag: { s11_1: true },
+             mood: 2,
+            next: "s11_1",
+          },
+          {
+            label: "Stay and fight for the others.",
+            flag: { s11_2: true },
+             mood: -2,
+            next: "s11_2",
+          },
+        ];
+      }
+      if (path.s10_6 || path.s10_8 || path.s10_5) {
+        return [{ label: "Continue...", flag: {},  mood: 1, next: "s11_2" }];
+      }
+      return [{ label: "Continue...", flag: {s12:true},  mood: 1, next: "s12" }];
+    },
+  },
+
+  s11_1: {
+    title: "Chapter 11-1",
+    entries: ["We ran. Behind us, the feast dissolved into screaming."],
+    choices: [
+      {
+        label: "Continue...",
+        flag: {}, 
+        mood: 1,
+        next: (p) => (p.s1_1 && p.s6_2 ? "s11_1_1" : "s11_1_2"),
+      },
+    ],
+  },
+
+  s11_1_1: {
+    title: "Epilogue of the Hidden Gem 11-1-1",
+    entries: [
+      "The rarest gem stays hidden beneath the mountain.",  
+      "June 27, 1756",
+      "We kept moving, Leif and I. His senses were sharp. Whenever we suspected the fight coming near we would pack up, leave, and change our identities again. But there is always a shadow to hide in, always an underground, and always some fat greedy Lord waiting for you to come along and con him out of his riches, even in Xavier's world. ",
+      "Today we hide in plain sight working for a merchant. We are very comfortable. Tomorrow he will forget we ever existed. We keep to a couple rules: Stick together. We watch each other's backs, and Leif keeps things interesting. Never look back.",
+      "    - Juno",
+      "Congratulations, I suppose... Juno lived out the remainder of her days in the life she chose.",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s11_1_2: {
+    title: "Epilogue of the River 11-1-2",
+    entries: [
+      "The river never ceases to flow, carving through the mountain, deeper and deeper until it reaches the sea.",
+      "August 27, 1751",
+      "Juno’s Journal ends here.",
+      " We kept running farther away, Juno and I. I didn't mind the chase. It kept things interesting. I found it more than useful to have someone watching my back. But eventually… she couldn't live this life. She charged back into the war with her hammer swinging. I suppose I should not be surprised. She was always a fighter. She did what she had to. The war within her, just as the war without, ate her up. When I heard she fell, I had to go see for myself. Her body was one among many in a huge field of death. I must go on, but I carry a piece of her with me, always.",
+      "    - Leif Doomstride",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s11_2: {
+    title: "Epilogue of the Assassin 11-2",
+    entries: [
+      "March 19, 1749",
+      "Juno's journal ends here. ",
+      "This book was recovered from the silver Wolf house previously owned by Captain Elias Vayne shortly after the altercation at Lord Adrian's feast of masks. Juno, Dorian Gearhart, Dion Dreadbell, Gabriel, Sir Saberic Wraithbone, Jaksyn, Cassian Vaelmont, and Vera Morningstar died in an assassination attempt against Archbishop Corvinus. The Church of the Crimson Sun took charge of tending to the bodies after a ferocious fight. A justiciar and Lord Adrian's daughter, Allura, were injured.",
+      "    - Elmyra Voss, archivist",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s12: {
+    title: "Chapter 12: Neutrality",
+    entries: [
+      "Vera Morningstar had been taken for what she'd done to save Cassian. We appealed to Lord Adrian for help against Azmekal, but he would not budge. He was too proud of holding the delicate balance between humans and vampires, demons and mortals, teetering on the brink of war and benefiting from being the middle ground. Azmekal waited beneath Braxia, his forces growing larger. We must move against him. We must try even if we stand alone.",
+    ],
+    choices: (path) => {
+      if (path.s6_1 && path.s10_2) {
+        return [{ label: "Continue...", flag: {},  mood: 1, next: "s12_1" }];
+      }
+      if (path.s6_3 && path.s10_4) {
+        return [{ label: "Continue...", flag: {},  mood: 1, next: "s12_1" }];
+      }
+      return [{ label: "Continue...", flag: {},  mood: 1, next: "s12_3" }];
+    },
+  },
+
+  s12_1: {
+      title: "Chapter 12-1: Azmekal",
+      entries: [
+        `The stench of the sewers under Braxia was nauseating with a the sharp, metallic tang of blood and machine oil.`,
+        `The water was a constant enemy, rushing through the tunnels in surges that threatened to smash us against the walls. Then a fight with those mutilated thralls, I barely kept my footing. I remember the panic as ${path.s10_4 ? "Saberic":"Dion"} went down, my chest tightened, but I held my ground, laying my hands on him to stabilize him and pull him back from the edge of death.`,
+        "Eventually, we reached a massive, vault-like door. Lief cracked it, and the world shifted from wet tunnels to something purely industrial—clanging gears, hissing pneumatics, and the overwhelming scent of copper.",
+        "That’s where we found Azmekal. He looked like an 8-foot monstrosity, half-flesh and half-machine, with a metal mask emitting green smoke, hunched over a table, hacking away.",
+        "Dorian tried to talk to him. He wanted his brother Thorin’s soul back, but there was no reasoning with a demon like that. When Dorian lost his patience and punched him, the room erupted. The fight was a blur of chaos. Azmekal’s mechanical arms were everywhere, blades and claws clashing against us while he hid behind shields of magic. Thralls with mechanical body parts crawled from pits. I moved to protect my friends, striking at anything that came near.",
+        (path.s10_4 
+          ? "We tore his limbs apart and Dorian dumped his head into a vat of acid. Monsters always look smaller once they're dead. We walked out triumphantly as a team with confidence and trust in each other. "
+          : "It was a grueling slog, fighting through acidic rain and mechanical terror. We knocked away at his arms and forced him into a vat of acid. We won, but we barely limped out of there. Victory came more like relief than a celebration. "
+        )
+      ],
+      choices: [{ label: "Continue...", flag: {}, mood: -1, next: "s13" }],
+  },
+
+  s12_3: {
+    title: "Epilogue of Poison 12-3",
+    entries: [
+      "March 20, 1749",
+      "Juno's journal ends here. ",
+      "My body aches inside and out. My veins are turning darker every hour. It is the Wither from the poisoned blade of a justiciar, no doubt. I barely escaped the grip of Corvinus’ justiciars, for now, but there is no cure for this disease. Juno, Cassian, and the rest of them fell to Azmekal. They were not ready, and Lord Adrian would not muster a force to aid them. Lord Adrian will not break his neutrality. Next I will succumb to this infection, then so too will Kjlovania.",
+      "    - Vera Morningstar",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s13: {
+    title: "Chapter 13: Brekka",
+    entries: [
+      "Gabriel's visions led us towards the next demon lord in Brekka. ",
+      "We traveled through dark tunnels in the mountains and emerged onto a frozen lake. Wolves howled in the distance, layered with dissonance with the sound of the biting cold wind.  The white frozen throne of Brekka waited beneath a gray sky. Somewhere below it, the werewolf demon lord Hrathgar was already waiting for us.",
+    ],
+    choices: (path) => {
+      if (path.s6_1 && path.s10_2) {
+        // vengeance and dion
+        return [{ label: "Challenge Hrathgar. Buy them the time they need.",  mood: -1, flag: {}, next: "s13_1" }];
+      }
+      if (path.s6_3 && path.s10_4) {
+        // devotion and saberic
+        return [{ label: "Stand together.", flag: {s13_2:true},  mood: -2, next: "s13_2" }];
+      }
+      // else
+      return [{ label: "Continue...", flag: {},  mood: 1, next: "s13_3" }];
+    },
+  },
+
+  s13_1: {
+    title: "Epilogue of Vengeance 13-1",
+    entries: [
+      "March 26, 1749 "  ,
+      "Juno’s journal ends here. "  ,
+      "As a friend and historian, I found a desire to conclude her journal with an epilogue. Juno challenged the demon lord Hrathgar, pulling at his pride, and distracted him while we rallied with the band of rebel werewolves to overcome him. She fought bravely. Dion cried out for her. Hrathgar decapitated her, before we slayed him. ",
+      "The Church of the Crimson Sun captured Ver Morningstar as she was infected with the Wither, and we had no cure at the time. We followed their trail, but we were too late. Xavier was resurrected using her body. Jaksyn the bold died trying to stop the ritual. However, we continued onward. We thank those heroes who were lost along the way for in the end, we did prevail. The seven demon lords were slain by our hands and we stopped Xavier forever. Kjlovania was torn apart by war, but in the end, evil was stopped. ",
+      "    - Dorian Gearhart",
+      "Congratulations! Juno died a hero. Well done. ",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s13_2: {
+    title: "Epilogue of Devotion 13-2",
+    entries: [
+      "April 8, 1760", 
+      "Saberic and I stood shoulder to shoulder and raised our shields. Our friends formed around us in a semicircle United. We stood against the demon lord and his dogs. The outcast pack of werewolves allied with us, Gabriel rained fire upon them, and ultimately we were victorious. Saberic and I fought as one. We anticipated each other's movements, and our shield wall was unbreakable. ",
+      "We went on to stop Xavier's resurrection ritual on the blood moon. Vera Morningstar did not survive, but her sacrifices were not in vain. The evil Bishop Glavius, leader of the Crimson Sun, died by Cassian’s sword. We tracked down the remaining demon lords and slayed them one by one. The Crimson Sun fractured. ",
+      "The eight of us continued to watch over Kjlovania in an era of peace — though none of us ever fully rested. There was some part of us that worried Xavier might still somehow rise again one day. ",
+      "    - Juno",
+      "Congratulations! Juno lives on as a legend. Well done. ",
+      "THE END",
+    ],
+    choices: [],
+  },
+
+  s13_3: {
+    // Note: this branch should not actually be reachable
+    title: "Epilogue of Death 13-3",
+    entries: [
+      "Juno died. Xavier and his undead army destroyed Kjlovania.",
+      "THE END",
+    ],
+    choices: [],
+  },
+};
+</script>
+
+<header>
+    <h1>The Book of Juno</h1>
+    <h2>A Kjlovania Adventure Story</h2>
+</header>
+
+
+
+<main id="page">
+    <div id="symbols"></div>
+    <h3 id="chapter"></h3>
+    <div id="story"></div>
+    <div id="choices"></div>
+</main>
+
+<footer>
+  <button id="play-aloud"> ▶ Play Aloud </button>
+
+  <button id="back"> ← Back a Page </button>
+
+  <button id="restart"> ↺  Restart </button>
+
+</footer>
+
+</div>
+
+
+<script>
+
+const chapter = document.getElementById("chapter");
+const story = document.getElementById("story");
+const choices = document.getElementById("choices");
+const restart = document.getElementById("restart");
+const symbols = document.getElementById("symbols");
+const backBtn = document.getElementById("back");
+const params = new URLSearchParams(window.location.search);
+const playBtn = document.getElementById("play-aloud");
+const mood = document.getElementById("mood");
+
+playBtn.onclick = togglePlayAloud;
+restart.onclick = restartJournal;
+backBtn.onclick = goBack;
+
+if(params.get("reset") === "true"){
+  window.history.replaceState({}, document.title, window.location.pathname);
+  restartJournal();
+}
+
+loadGame();
+render();
+
+</script>
+
+</body>
+
+>>>>>>> 4a58bc5b4e5714d7121500daca02a2f890d105d2
 </html>
